@@ -1,0 +1,151 @@
+(* Mathematica Code for M2: Differential Equations and Physical Vibration *)
+
+(* ============================================= *)
+(* 题目 M2：微分方程与物理振动 *)
+(* ============================================= *)
+
+(* 初始化 *)
+If[$FrontEnd =!= Null, SetDirectory[NotebookDirectory[]]];
+ClearAll["Global`*"];
+
+Print["M2：微分方程与物理振动"];
+Print["====================================="];
+
+(* ============================================= *)
+(* 任务一：阻尼振动的完整分析 *)
+(* ============================================= *)
+
+Print["\n【任务一：阻尼振动】"];
+
+(* 1. 解析解及其求解 *)
+Print["1. 求解微分方程通解..."];
+m = 1; k = 1;
+eqn = m * x''[t] + gamma * x'[t] + k * x[t] == 0;
+solGeneral = DSolve[eqn, x[t], t];
+Print["通解 x(t) = ", solGeneral[[1, 1, 2]]];
+
+(* 定义特定解函数 *)
+solveCase[g_] := Module[{sol, expr},
+  sol = DSolve[{
+      m * x''[t] + g * x'[t] + k * x[t] == 0, 
+      x[0] == 1, x'[0] == 0
+    }, x[t], t];
+  (* 提取解的表达式部分，以便绘图 *)
+  x[t] /. sol[[1]]
+];
+
+(* 三种阻尼情况 *)
+solUnder = solveCase[0.2]; (* 欠阻尼 *)
+solCrit = solveCase[2];    (* 临界阻尼 *)
+solOver = solveCase[4];    (* 过阻尼 *)
+
+Print["\n2. 特解结果："];
+Print["欠阻尼 (gamma=0.2): ", solUnder];
+Print["临界阻尼 (gamma=2): ", solCrit];
+Print["过阻尼 (gamma=4): ", solOver];
+
+(* 3. 可视化比较 *)
+Print["\n3. 绘制位移-时间曲线 (x-t)..."];
+plotTime = Plot[
+  {solUnder, solCrit, solOver}, 
+  {t, 0, 15},
+  PlotStyle -> {Blue, Red, Green},
+  PlotLegends -> {"Under-damped (0.2)", "Critical (2)", "Over-damped (4)"},
+  AxesLabel -> {"Time (t)", "Displacement (x)"},
+  PlotLabel -> "Damped Harmonic Oscillator: x(t)"
+];
+Print[plotTime];
+
+Print["\n4. 绘制相空间轨迹 (x, v)..."];
+(* 计算速度 v(t) = x'(t) *)
+vUnder = D[solUnder, t];
+vCrit = D[solCrit, t];
+vOver = D[solOver, t];
+
+plotPhase = ParametricPlot[
+  {
+    {solUnder, vUnder}, 
+    {solCrit, vCrit}, 
+    {solOver, vOver}
+  }, 
+  {t, 0, 15},
+  PlotStyle -> {Blue, Red, Green},
+  PlotLegends -> {"Under-damped", "Critical", "Over-damped"},
+  AxesLabel -> {"Position (x)", "Velocity (v)"},
+  PlotLabel -> "Phase Space Trajectories",
+  AspectRatio -> 1,
+  (* 增加 PlotRange 确保曲线在视图内 *)
+  PlotRange -> All
+];
+Print[plotPhase];
+
+(* ============================================= *)
+(* 任务二：简单受迫振动 *)
+(* ============================================= *)
+
+Print["\n【任务二：简单受迫振动】"];
+
+(* 参数设置 *)
+m = 1; k = 1; gamma = 0.2; F0 = 1;
+
+(* 1. 稳态响应与共振曲线 *)
+Print["\n1. 稳态响应分析："];
+(* 稳态振幅公式 A(w) *)
+(* 理论公式: A = F0 / Sqrt[(k - m w^2)^2 + (gamma w)^2] *)
+ampFunc[w_] := F0 / Sqrt[(k - m * w^2)^2 + (gamma * w)^2];
+
+Print["稳态振幅函数 A(omega) 已建立。"];
+
+(* 寻找共振频率 *)
+(* 对 ampFunc 求导找极值，或直接利用 w_res = Sqrt[w0^2 - gamma^2/(2m^2)] *)
+(* 这里用 NMaximize 数值寻找，以避免 FindMaximum 的局部搜索问题 *)
+maxRes = NMaximize[{ampFunc[w], 0 <= w <= 3}, w];
+maxAmp = maxRes[[1]];
+resFreq = w /. maxRes[[2]];
+
+Print["共振频率: ", resFreq];
+Print["最大振幅: ", maxAmp];
+
+(* 绘制共振曲线 *)
+Print["正在绘制共振曲线..."];
+plotRes = Plot[ampFunc[w], {w, 0, 3},
+  PlotRange -> All,
+  AxesLabel -> {"Frequency (omega)", "Amplitude (A)"},
+  PlotLabel -> "Amplitude-Frequency Response",
+  Epilog -> {
+    PointSize[Large], Red, Point[{resFreq, maxAmp}],
+    Text[Style["Resonance", Red], {resFreq, maxAmp}, {-1.5, 0}]
+  }
+];
+Print[plotRes];
+
+(* 2. 数值求解与过渡过程 *)
+Print["\n2. 数值求解瞬态过程..."];
+
+solveForced[omega_] := NDSolveValue[{
+    m * x''[t] + gamma * x'[t] + k * x[t] == F0 * Cos[omega * t],
+    x[0] == 0, x'[0] == 0
+  }, x, {t, 0, 50}
+];
+
+solW1 = solveForced[0.5];
+solW2 = solveForced[1.0];
+solW3 = solveForced[1.5];
+
+Print["绘制不同驱动频率下的 x(t)..."];
+plotForced = Plot[
+  {solW1[t], solW2[t], solW3[t]}, 
+  {t, 0, 50},
+  PlotStyle -> {Blue, Red, Green},
+  PlotLegends -> {"w = 0.5", "w = 1.0 (Resonance)", "w = 1.5"},
+  AxesLabel -> {"Time (t)", "Displacement (x)"},
+  PlotLabel -> "Forced Vibration: Transient to Steady State"
+];
+Print[plotForced];
+
+ Print["\n观察结论："];
+ Print["从图中可见，系统经历了一个初始的瞬态过程（包含指数衰减项），最终达到与驱动力同频率的稳态振动。"];
+ Print["在共振频率 (w=1.0) 附近，稳态振幅最大。"];
+
+Print["\n====================================="];
+Print["M2 计算完成"];

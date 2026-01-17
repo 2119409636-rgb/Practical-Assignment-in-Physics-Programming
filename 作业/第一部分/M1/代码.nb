@@ -1,0 +1,256 @@
+(* Mathematica Code for M1: Vector Operations and Electromagnetism *)
+
+(* ============================================= *)
+(* 题目 M1：矢量运算与电磁学应用 *)
+(* ============================================= *)
+
+(* 初始化环境 *)
+If[$FrontEnd =!= Null, SetDirectory[NotebookDirectory[]]];
+ClearAll["Global`*"]; (* 清除变量 *)
+
+Print["M1：矢量运算与电磁学应用"];
+Print["====================================="];
+
+(* ============================================= *)
+(* 任务一：矢量微积分 *)
+(* ============================================= *)
+
+Print["\n【任务一：矢量微积分】"];
+
+(* 1. 叉积与旋度 *)
+Print["\n1. 叉积与旋度计算："];
+
+(* 定义矢量场 *)
+vecA = {y, -x, z};
+vecB = {x^2, y^2, z^2};
+
+Print["矢量场 A = ", vecA];
+Print["矢量场 B = ", vecB];
+
+(* 计算叉积 A x B *)
+crossAB = Cross[vecA, vecB];
+Print["叉积 A x B = ", crossAB];
+
+(* 计算旋度 *)
+curlA = Curl[vecA, {x, y, z}];
+curlB = Curl[vecB, {x, y, z}];
+
+Print["旋度 ∇ x A = ", curlA];
+Print["旋度 ∇ x B = ", curlB];
+
+(* 验证矢量恒等式 ∇ x (∇φ) = 0 *)
+Print["\n验证矢量恒等式："];
+phiArbitrary = x^2 + y^2 + z^2; (* 选定一个标量场示例 *)
+gradPhi = Grad[phiArbitrary, {x, y, z}];
+curlGrad = Curl[gradPhi, {x, y, z}];
+
+Print["标量场 φ = ", phiArbitrary];
+Print["∇φ = ", gradPhi];
+Print["∇ x (∇φ) = ", curlGrad];
+Print["是否恒等于 0? ", Simplify[curlGrad == {0, 0, 0}]];
+
+(* 2. 散度与通量 *)
+Print["\n2. 散度与矢量场可视化："];
+
+r = Sqrt[x^2 + y^2 + z^2];
+vecF = {x, y, z} / r^3;
+Print["矢量场 F = ", vecF];
+
+(* 计算散度 (排除原点) *)
+divF = Div[vecF, {x, y, z}];
+Print["散度 ∇ · F = ", Simplify[divF]];
+Print["(注：结果为 0 表示除奇点外散度为零)"];
+
+(* 绘制矢量场 *)
+Print["正在绘制 VectorPlot3D..."];
+plotVector = VectorPlot3D[vecF, {x, -2, 2}, {y, -2, 2}, {z, -2, 2},
+  VectorPoints -> 10,
+  VectorScale -> {Medium, Scaled[0.4]},
+  PlotLabel -> "矢量场 F = r/r^3",
+  AxesLabel -> {"x", "y", "z"}
+];
+Print[plotVector];
+
+Print["物理解释：该场通过高斯定理可知，对应于位于原点的点源（如点电荷或点质量）产生的场（反比于距离平方）。"];
+
+(* ============================================= *)
+(* 任务二：静电场的计算 *)
+(* ============================================= *)
+
+Print["\n【任务二：静电场的计算】"];
+
+(* 设置参数 *)
+q = 1;
+k = 1;
+
+(* 电荷位置 *)
+posQ1 = {1, 0, 0};   (* +q *)
+posQ2 = {-1, 0, 0};  (* +q *)
+posQ3 = {0, 0, 1};   (* -2q *)
+
+(* 1. 电势与电场表达式 *)
+Print["\n1. 电势与电场计算："];
+
+(* 定义距离函数 - 使用 Sqrt 避免 Abs' 导数问题 *)
+dist[pos_] := Sqrt[(x - pos[[1]])^2 + (y - pos[[2]])^2 + (z - pos[[3]])^2];
+
+(* 总电势 phi(x,y,z) *)
+phiTotal = k * (q/dist[posQ1] + q/dist[posQ2] - 2*q/dist[posQ3]);
+Print["电势 φ(x,y,z) 已建立 (符号表达式)。"];
+
+(* 计算电场 E = -∇φ - 明确简化以确保代数形式 *)
+vecE = Simplify[-Grad[phiTotal, {x, y, z}]];
+Print["电场 E(x,y,z) 已建立 (符号表达式)。"];
+
+(* 绘制等势线 (z=0 平面) *)
+Print["正在绘制 ContourPlot (等势线)..."];
+plotContour = ContourPlot[phiTotal /. z -> 0, {x, -2, 2}, {y, -2, 2},
+  Contours -> 20,
+  ColorFunction -> "TemperatureMap",
+  PlotLabel -> "Z=0 平面等势线",
+  FrameLabel -> {"x", "y"},
+  PlotLegends -> Automatic,
+  Exclusions -> {x == 1, x == -1, x == 0}, (* 排除奇点以防绘图错误 *)
+  Epilog -> {
+    PointSize[0.02],
+    Red, Point[{1, 0}], Text["+q", {1, 0}, {-1.5, -1}],
+    Red, Point[{-1, 0}], Text["+q", {-1, 0}, {1.5, -1}],
+    Blue, PointSize[0.02], Point[{0, 0}], Text["-2q (z=1)", {0, 0}, {0, 1.5}]
+  }
+];
+Print[plotContour];
+
+(* 绘制电场线 (z=0 平面) *)
+Print["正在绘制 StreamPlot (电场线)..."];
+(* 由于 StreamPlot 是二维绘图，我们需要截取 Ex 和 Ey，并令 z=0 *)
+ExKy = {vecE[[1]], vecE[[2]]} /. z -> 0;
+
+plotStream = StreamPlot[ExKy, {x, -2, 2}, {y, -2, 2},
+  StreamPoints -> Fine,
+  StreamScale -> Medium,
+  PlotLabel -> "Z=0 平面电场线",
+  FrameLabel -> {"x", "y"},
+  PlotLegends -> Automatic,
+  Epilog -> {
+    PointSize[0.02],
+    Red, Point[{1, 0}], Text["+q", {1, 0}, {-1.5, -1}],
+    Red, Point[{-1, 0}], Text["+q", {-1, 0}, {1.5, -1}],
+    Blue, PointSize[0.02], Point[{0, 0}], Text["-2q (z=1)", {0, 0}, {0, 1.5}]
+  }
+];
+Print[plotStream];
+
+(* 附加展示：y=0 平面 (所有电荷所在的平面) *)
+Print["\n【附加展示：y=0 平面 (包含所有三个电荷)】"];
+
+plotContourY = ContourPlot[phiTotal /. y -> 0, {x, -2, 2}, {z, -1, 2},
+  Contours -> 20,
+  ColorFunction -> "TemperatureMap",
+  PlotLabel -> "Y=0 平面等势线 (附加)",
+  FrameLabel -> {"x", "z"},
+  PlotLegends -> Automatic,
+  Exclusions -> {
+    {x == 1, z == 0}, {x == -1, z == 0}, {x == 0, z == 1}
+  },
+  Epilog -> {
+    PointSize[0.02],
+    Red, Point[{1, 0}], Text["+q", {1, 0}, {-1.5, -1}],
+    Red, Point[{-1, 0}], Text["+q", {-1, 0}, {1.5, -1}],
+    Blue, PointSize[0.03], Point[{0, 1}], Text["-2q", {0, 1}, {0, 1.5}]
+  }
+];
+(* Print[plotContourY];  <-- 暂时不打印，稍后加上平衡点一起打印 *)
+
+ExKz = {vecE[[1]], vecE[[3]]} /. y -> 0;
+
+plotStreamY = StreamPlot[ExKz, {x, -2, 2}, {z, -1, 2},
+  StreamPoints -> Fine,
+  StreamScale -> Medium,
+  PlotLabel -> "Y=0 平面电场线 (附加)",
+  FrameLabel -> {"x", "z"},
+  PlotLegends -> Automatic,
+  Epilog -> {
+    PointSize[0.02],
+    Red, Point[{1, 0}], Text["+q", {1, 0}, {-1.5, -1}],
+    Red, Point[{-1, 0}], Text["+q", {-1, 0}, {1.5, -1}],
+    Blue, PointSize[0.03], Point[{0, 1}], Text["-2q", {0, 1}, {0, 1.5}]
+  }
+];
+Print[plotStreamY];
+
+(* 2. 找出电场零点 (平衡点) *)
+Print["\n2. 寻找电场零点 (平衡点)："];
+
+(* 我们需要解方程组 E(x,y,z) = {0,0,0} *)
+(* 利用 FindRoot 寻找平衡点。根据对称性，平衡点可能位于 z 轴或特定的对称面上。*)
+(* 尝试从 z 轴附近寻找解 *)
+
+eqns = {vecE[[1]] == 0, vecE[[2]] == 0, vecE[[3]] == 0};
+
+(* 猜测解：根据两个 +q 和一个 -2q 的分布，原点附近或 z 轴正轴可能存在平衡点 *)
+(* 原点 (0,0,0) ? *)
+E_origin = vecE /. {x -> 0, y -> 0, z -> 0};
+Print["原点处的场强: ", E_origin]; (* 若非零则不是平衡点 *)
+
+(* 尝试用 FindRoot 搜索 *)
+Print["正在搜索平衡点..."];
+sol = FindRoot[eqns, {{x, 0}, {y, 0}, {z, 0.5}}]; 
+(* z=0.5 初始猜测是由于上方只有 -2q，下方有 2个+q，平衡点可能在两者之间 *)
+
+equilPos = {x, y, z} /. sol;
+Print["找到平衡点位置: ", equilPos];
+
+(* 验证该点场强 *)
+E_check = vecE /. sol;
+Print["该点场强残差: ", Norm[E_check]];
+
+(* 标记平衡点到图中 (投影到 z=0) *)
+(* 注意：如果平衡点不在 z=0 平面，投影可能意义有限，但题目要求“在图中标出” *)
+plotCombined = Show[
+  plotContour,
+  Graphics[{
+    PointSize[Large], Green, 
+    Point[{equilPos[[1]], equilPos[[2]]}],
+    Text[Style["E=0 (Proj)", Green, 12, Background->White], {equilPos[[1]], equilPos[[2]]}, {0, -1.5}]
+  }],
+  PlotLabel -> "Z=0 等势线与平衡点投影"
+];
+Print[plotCombined];
+
+(* 标记平衡点到 y=0 附加图中 (平衡点位于此平面，标示更准确) *)
+plotCombinedY = Show[
+  plotContourY,
+  Graphics[{
+    PointSize[0.03], Purple, (* 加大点号并改用紫色以突出显示 *)
+    Point[{equilPos[[1]], equilPos[[3]]}],  (* x-z 坐标 *)
+    Text[Style["E=0", Purple, 14, Bold, Background->White], {equilPos[[1]], equilPos[[3]]}, {0, -1.8}]
+  }],
+  PlotLabel -> "Y=0 平面等势线与平衡点 (真实位置)"
+];
+Print[plotCombinedY];
+
+Print[plotCombined];
+
+(* 3. 稳定性分析 *)
+Print["\n3. 平衡点稳定性讨论："];
+
+(* 计算 Hesse 矩阵 (电势的二阶导数矩阵) 或者 电场的 Jacobian *)
+(* 稳定性要求：如果是稳定平衡，电势应为极小值（正定 Hessian）。
+   但根据恩肖定理，静电场中无稳定平衡（即无极值，只有鞍点）。*)
+
+hessianPhi = D[phiTotal, {{x, y, z}, 2}];
+eigenvalues = Eigenvalues[hessianPhi /. sol];
+
+Print["电势在平衡点处的 Hesse 矩阵特征值: ", eigenvalues];
+Print["分析："];
+If[AllTrue[eigenvalues, # > 0 &],
+  Print["特征值全为正 -> 电势极小值 -> 稳定平衡 (违反恩肖定理)"],
+  If[AllTrue[eigenvalues, # < 0 &],
+    Print["特征值全为负 -> 电势极大值 -> 不稳定平衡"],
+    Print["特征值有正有负 -> 鞍点 -> 不稳定平衡"]
+  ]
+];
+Print["结论：根据计算结果及恩肖定理，该平衡点是不稳定的。"];
+
+Print["\n====================================="];
+Print["M1 计算完成"];
